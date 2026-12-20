@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timeline Challenge</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6fb;
+    padding: 25px 15px;
+    color: #25334b;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px #0000000d;
+}
+
+h2, .subtitle {
+    text-align: center;
+}
+
+.subtitle {
+    color: #777;
+    margin-bottom: 30px;
+}
+
+h3 {
+    font-size: 16px;
+    margin-bottom: 14px;
+}
+
+.timeline {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 35px;
+}
+
+.slot {
+    min-height: 115px;
+    border: 2px dashed #bfcbe0;
+    border-radius: 12px;
+    position: relative;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fafbfe;
+    transition: .2s;
+}
+
+.slot.over {
+    background: #eaf0ff;
+    border-color: #4569d4;
+}
+
+.number {
+    position: absolute;
+    top: -12px;
+    left: -10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #3156d3;
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: bold;
+}
+
+.slot-content {
+    width: 100%;
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px;
+    border: 2px dashed #d5dbea;
+    border-radius: 12px;
+    min-height: 100px;
+    background: #fafbfe;
+}
+
+.word {
+    background: #eaf0ff;
+    border: 1px solid #cbd8fa;
+    color: #3156a5;
+    padding: 13px 16px;
+    border-radius: 9px;
+    cursor: grab;
+    font-size: 14px;
+    text-align: center;
+    user-select: none;
+    touch-action: none;
+}
+
+.word:active {
+    cursor: grabbing;
+}
+
+.word.correct {
+    background: #d9f5e4;
+    border-color: #52b77a;
+    color: #167344;
+}
+
+.word.wrong {
+    background: #ffe1e1;
+    border-color: #e47c7c;
+    color: #b52c2c;
+}
+
+.slot .word {
+    width: 100%;
+    cursor: grab;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+button {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.check {
+    background: #3156d3;
+    color: white;
+}
+
+.reset {
+    background: #edf0f6;
+    color: #333;
+}
+
+#result {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+@media(max-width: 550px) {
+    .timeline {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px 12px;
+    }
+
+    .container {
+        padding: 20px 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Arrange the Timeline</h2>
+    <p class="subtitle">
+        Drag and drop the words into the correct chronological positions.
+    </p>
+
+    <h3>Timeline</h3>
+
+    <div class="timeline" id="timeline">
+        <div class="slot" data-position="0">
+            <span class="number">1</span>
+            <div class="slot-content"></div>
+        </div>
+
+        <div class="slot" data-position="1">
+            <span class="number">2</span>
+            <div class="slot-content"></div>
+        </div>
+
+        <div class="slot" data-position="2">
+            <span class="number">3</span>
+            <div class="slot-content"></div>
+        </div>
+
+        <div class="slot" data-position="3">
+            <span class="number">4</span>
+            <div class="slot-content"></div>
+        </div>
+
+        <div class="slot" data-position="4">
+            <span class="number">5</span>
+            <div class="slot-content"></div>
+        </div>
+
+        <div class="slot" data-position="5">
+            <span class="number">6</span>
+            <div class="slot-content"></div>
+        </div>
+    </div>
+
+    <h3>Word Pool</h3>
+    <div class="pool" id="pool"></div>
+
+    <div class="actions">
+        <button class="check" onclick="checkAnswer()">
+            Check Answer
+        </button>
+
+        <button class="reset" onclick="resetGame()">
+            Reset
+        </button>
+    </div>
+
+    <div id="result"></div>
+
+</div>
+
+<script>
+
+const correctOrder = [
+    "Prokaryotes",
+    "Eukaryotes",
+    "Multicellular organisms",
+    "First animals and plants on land",
+    "Dinosaurs",
+    "Mammals"
+];
+
+let answers = Array(6).fill(null);
+
+const pool = document.getElementById("pool");
+const slots = document.querySelectorAll(".slot");
+const result = document.getElementById("result");
+
+function shuffle(array) {
+    let arr = [...array];
+
+    for (let i = arr.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+
+    if (arr.every((word, i) => word === correctOrder[i])) {
+        return shuffle(array);
+    }
+
+    return arr;
+}
+
+function createWord(word) {
+    const el = document.createElement("div");
+
+    el.className = "word";
+    el.textContent = word;
+    el.draggable = true;
+
+    el.addEventListener("dragstart", e => {
+        e.dataTransfer.setData("text/plain", word);
+        e.dataTransfer.effectAllowed = "move";
+    });
+
+    return el;
+}
+
+function loadPool() {
+    pool.innerHTML = "";
+
+    shuffle(correctOrder).forEach(word => {
+        pool.appendChild(createWord(word));
+    });
+}
+
+function render() {
+
+    slots.forEach((slot, index) => {
+
+        const content = slot.querySelector(".slot-content");
+        content.innerHTML = "";
+
+        if (answers[index]) {
+            content.appendChild(createWord(answers[index]));
+        }
+    });
+
+    // Show only words not currently selected
+    pool.innerHTML = "";
+
+    correctOrder.forEach(word => {
+        if (!answers.includes(word)) {
+            pool.appendChild(createWord(word));
+        }
+    });
+}
+
+// Drag and drop into timeline
+slots.forEach(slot => {
+
+    slot.addEventListener("dragover", e => {
+        e.preventDefault();
+        slot.classList.add("over");
+    });
+
+    slot.addEventListener("dragleave", () => {
+        slot.classList.remove("over");
+    });
+
+    slot.addEventListener("drop", e => {
+        e.preventDefault();
+
+        slot.classList.remove("over");
+
+        const word = e.dataTransfer.getData("text/plain");
+        const position = Number(slot.dataset.position);
+
+        // Remove word from previous position
+        answers = answers.map(w => w === word ? null : w);
+
+        // Put word into new position
+        answers[position] = word;
+
+        result.textContent = "";
+        render();
+    });
+});
+
+// Allow dragging placed words back to pool
+pool.addEventListener("dragover", e => e.preventDefault());
+
+pool.addEventListener("drop", e => {
+    e.preventDefault();
+
+    const word = e.dataTransfer.getData("text/plain");
+
+    answers = answers.map(w => w === word ? null : w);
+
+    result.textContent = "";
+    render();
+});
+
+// Check answers
+function checkAnswer() {
+
+    if (answers.includes(null)) {
+        result.style.color = "#d97706";
+        result.textContent = "Please fill all 6 timeline positions.";
+        return;
+    }
+
+    const correct = answers.every(
+        (word, index) => word === correctOrder[index]
+    );
+
+    if (correct) {
+        result.style.color = "#16834b";
+        result.textContent = "🎉 Excellent! Your timeline is correct!";
+    } else {
+        result.style.color = "#d13c3c";
+        result.textContent = "❌ Not quite right! Try rearranging the words.";
+    }
+}
+
+// Reset
+function resetGame() {
+    answers = Array(6).fill(null);
+    result.textContent = "";
+    loadPool();
+    render();
+}
+
+resetGame();
+
+</script>
+
+</body>
+</html>
